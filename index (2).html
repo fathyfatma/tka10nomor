@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ujian Online TKA Bahasa Inggris</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS (XLSX) untuk Ekspor ke Excel -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-100 font-sans text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-indigo-700 text-white shadow-md">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+      <div class="flex items-center gap-3">
+        <i data-lucide="book-open" class="w-8 h-8"></i>
+        <div>
+          <h1 class="text-xl font-bold">Ujian TKA Bahasa Inggris</h1>
+          <p class="text-xs text-indigo-200">Materi: Descriptive, Recount, Analytical Exposition, Narrative, Procedure</p>
+        </div>
+      </div>
+      
+      <div class="flex items-center gap-3">
+        <!-- Timer -->
+        <div id="timer-box" class="hidden bg-indigo-800 px-4 py-2 rounded-lg border border-indigo-500 items-center gap-2">
+          <i data-lucide="clock" class="w-5 h-5 text-amber-300"></i>
+          <span class="text-sm font-medium">Sisa Waktu:</span>
+          <span id="timer" class="font-mono text-lg font-bold text-amber-300">25:00</span>
+        </div>
+
+        <!-- Tombol Login Guru -->
+        <button onclick="openTeacherLoginModal()" class="bg-indigo-800 hover:bg-indigo-900 text-indigo-100 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition border border-indigo-500">
+          <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i> Akses Guru
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-grow max-w-6xl w-full mx-auto p-4">
+
+    <!-- 1. Halaman Registrasi/Start -->
+    <div id="start-screen" class="bg-white rounded-xl shadow-md p-6 max-w-lg mx-auto mt-10">
+      <div class="text-center mb-6">
+        <div class="inline-block p-3 bg-indigo-100 text-indigo-600 rounded-full mb-3">
+          <i data-lucide="user-check" class="w-8 h-8"></i>
+        </div>
+        <h2 class="text-2xl font-bold text-slate-800">Identitas Peserta Ujian</h2>
+        <p class="text-sm text-slate-500 mt-1">Isi data diri Anda sebelum memulai ujian TKA Bahasa Inggris.</p>
+      </div>
+
+      <form id="identity-form" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Nama Lengkap</label>
+          <input type="text" id="student-name" required placeholder="Masukkan nama lengkap" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Kelas / NISN</label>
+          <input type="text" id="student-class" required placeholder="Contoh: XII IPA 1 / 00512345" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+        </div>
+        <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 text-xs text-slate-600 space-y-1">
+          <p class="font-semibold text-slate-700">Informasi Ujian:</p>
+          <p>• Jumlah Soal: 10 Nomor (Single & Multiple Choice)</p>
+          <p>• Panjang Teks Bacaan: 200 - 300 Kata/Materi</p>
+          <p>• Alokasi Waktu: 25 Menit</p>
+          <p>• Catatan: Hasil ujian langsung tersimpan dan hanya dapat dilihat oleh Guru.</p>
+        </div>
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-lg transition duration-200 flex items-center justify-center gap-2">
+          <span>Mulai Ujian</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </form>
+    </div>
+
+    <!-- 2. Halaman Soal Ujian -->
+    <div id="quiz-screen" class="hidden grid grid-cols-1 lg:grid-cols-4 gap-6">
+      
+      <!-- Kolom Soal (Left & Center) -->
+      <div class="lg:col-span-3 bg-white rounded-xl shadow-md p-6 flex flex-col justify-between">
+        <div>
+          <!-- Header Soal -->
+          <div class="flex justify-between items-center border-b pb-4 mb-4">
+            <span id="question-number" class="font-bold text-indigo-700 text-lg">Soal 1 dari 10</span>
+            <span id="question-type-badge" class="px-3 py-1 text-xs font-semibold rounded-full bg-amber-100 text-amber-800">
+              Pilihan Ganda (Single Choice)
+            </span>
+          </div>
+
+          <!-- Teks Bacaan (Panjang 200-300 kata) -->
+          <div id="passage-container" class="mb-4 bg-slate-50 p-4 rounded-lg border border-slate-200 text-sm leading-relaxed text-slate-700 max-h-80 overflow-y-auto">
+            <!-- Dynamic passage loaded here -->
+          </div>
+
+          <!-- Pertanyaan -->
+          <div id="question-text" class="text-slate-800 font-semibold mb-6 leading-relaxed">
+            <!-- Dynamic question content -->
+          </div>
+
+          <!-- Pilihan Jawaban -->
+          <div id="options-container" class="space-y-3">
+            <!-- Dynamic options -->
+          </div>
+        </div>
+
+        <!-- Tombol Navigasi Soal -->
+        <div class="flex justify-between items-center mt-8 pt-4 border-t border-slate-200">
+          <button id="prev-btn" onclick="navigateQuestion(-1)" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded-lg text-sm flex items-center gap-1 disabled:opacity-50">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i> Sebelumnya
+          </button>
+          <button id="next-btn" onclick="navigateQuestion(1)" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg text-sm flex items-center gap-1">
+            Selanjutnya <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Kolom Side/Navigasi Nomor Soal (Right) -->
+      <div class="bg-white rounded-xl shadow-md p-6 h-fit">
+        <h3 class="font-bold text-slate-800 mb-4 flex items-center gap-2">
+          <i data-lucide="grid" class="w-5 h-5 text-indigo-600"></i> Navigasi Soal
+        </h3>
+        <div id="nav-grid" class="grid grid-cols-5 gap-2">
+          <!-- Dynamic navigation buttons -->
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-slate-200 space-y-2 text-xs text-slate-500">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 bg-indigo-600 rounded-sm inline-block"></span> Sedang Dibuka
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 bg-emerald-500 rounded-sm inline-block"></span> Sudah Dijawab
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 bg-slate-200 rounded-sm inline-block"></span> Belum Dijawab
+          </div>
+        </div>
+
+        <button onclick="confirmSubmit()" class="w-full mt-6 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg text-sm flex items-center justify-center gap-2 shadow-sm">
+          <i data-lucide="check-circle" class="w-4 h-4"></i> Selesaikan Ujian
+        </button>
+      </div>
+    </div>
+
+    <!-- 3. Halaman Selesai untuk Siswa (Nilai Disembunyikan) -->
+    <div id="student-finish-screen" class="hidden bg-white rounded-xl shadow-md p-8 max-w-xl mx-auto my-12 text-center">
+      <div class="inline-block p-4 bg-emerald-100 text-emerald-600 rounded-full mb-4">
+        <i data-lucide="check-circle-2" class="w-16 h-16"></i>
+      </div>
+      <h2 class="text-2xl font-bold text-slate-800 mb-2">Jawaban Berhasil Terkirim!</h2>
+      <p class="text-slate-600 text-sm leading-relaxed mb-6">
+        Terima kasih, <span id="finish-student-name" class="font-semibold text-slate-800"></span> (<span id="finish-student-class" class="font-semibold text-slate-800"></span>). Ujian TKA Bahasa Inggris Anda telah selesai dan lembar jawaban sudah tersimpan di sistem.
+      </p>
+      
+      <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-4 text-xs text-indigo-800 leading-relaxed mb-6">
+        <i data-lucide="info" class="w-4 h-4 inline mr-1 text-indigo-600"></i>
+        Nilai ujian dan analisis jawaban hanya dapat diakses oleh Guru Pengampu. Silakan menghubungi guru Anda untuk informasi lebih lanjut.
+      </div>
+
+      <button onclick="location.reload()" class="bg-slate-700 hover:bg-slate-800 text-white font-semibold py-2.5 px-6 rounded-lg text-sm transition">
+        Kembali ke Halaman Utama
+      </button>
+    </div>
+
+    <!-- 4. Dashboard Guru (Dapat Melihat Semua Nilai & Ekspor Excel) -->
+    <div id="teacher-dashboard" class="hidden bg-white rounded-xl shadow-md p-6 max-w-5xl mx-auto my-6">
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b pb-4 mb-6 gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="layout-dashboard" class="w-6 h-6 text-indigo-600"></i> Panel Rekap Nilai Guru
+          </h2>
+          <p class="text-xs text-slate-500 mt-1">Daftar nilai peserta ujian yang telah dikumpulkan.</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="exportAllToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-4 rounded-lg text-sm flex items-center gap-2 shadow transition">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Unduh Rekap (Excel)
+          </button>
+          <button onclick="clearAllData()" class="bg-rose-100 hover:bg-rose-200 text-rose-700 font-semibold py-2 px-3 rounded-lg text-sm flex items-center gap-1.5 transition">
+            <i data-lucide="trash-2" class="w-4 h-4"></i> Bersihkan Data
+          </button>
+          <button onclick="location.reload()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-2 px-3 rounded-lg text-sm flex items-center gap-1 transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i> Keluar
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabel Nilai -->
+      <div class="overflow-x-auto border border-slate-200 rounded-lg">
+        <table class="w-full text-left text-sm text-slate-700">
+          <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
+            <tr>
+              <th class="px-4 py-3">No</th>
+              <th class="px-4 py-3">Nama Peserta</th>
+              <th class="px-4 py-3">Kelas / NISN</th>
+              <th class="px-4 py-3">Waktu Selesai</th>
+              <th class="px-4 py-3 text-center">Benar / Total</th>
+              <th class="px-4 py-3 text-center">Skor Akhir</th>
+            </tr>
+          </thead>
+          <tbody id="teacher-table-body" class="divide-y divide-slate-200">
+            <!-- Data dimasukkan secara dinamis -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Modal Konfirmasi Selesai Ujian -->
+  <div id="confirm-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl shadow-lg max-w-md w-full p-6 text-center">
+      <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-4">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-lg font-bold text-slate-800 mb-2">Konfirmasi Pengumpulan</h3>
+      <p id="modal-text" class="text-sm text-slate-600 mb-6">Apakah Anda yakin ingin mengumpulkan jawaban sekarang?</p>
+      <div class="flex gap-3">
+        <button onclick="closeModal()" class="flex-1 px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded-lg text-sm">Batal</button>
+        <button onclick="submitExam()" class="flex-1 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg text-sm">Ya, Kumpulkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Password Guru -->
+  <div id="teacher-login-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl shadow-lg max-w-sm w-full p-6 text-center">
+      <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mx-auto mb-4">
+        <i data-lucide="lock" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-lg font-bold text-slate-800 mb-1">Login Akses Guru</h3>
+      <p class="text-xs text-slate-500 mb-4">Masukkan Kata Sandi untuk melihat nilai seluruh siswa.</p>
+      
+      <input type="password" id="teacher-pass-input" placeholder="Kata Sandi (Default: guru123)" class="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none mb-4">
+      
+      <div class="flex gap-2">
+        <button onclick="closeTeacherLoginModal()" class="flex-1 px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded-lg text-sm">Batal</button>
+        <button onclick="verifyTeacherLogin()" class="flex-1 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg text-sm">Masuk</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript Logic -->
+  <script>
+    // Teks Bacaan Panjang (200-300 Kata per Teks)
+    const passages = {
+      descriptive: `<b>The Fragile Sanctuary of Raja Ampat</b><br><br>
+      Situated off the northwestern tip of Bird's Head Peninsula in West Papua, Raja Ampat is an extraordinary archipelago comprising over 1,500 small islands, cays, and shoals surrounding four main islands: Waigeo, Misool, Salawati, and Batanta. Renowned as the epicenter of the Coral Triangle, this marine realm harbors the highest recorded ocean biodiversity on Earth, featuring more than 1,300 species of reef fish, 600 species of hard corals, and rare marine mammals including dugongs and oceanic manta rays. The topography of Raja Ampat is equally mesmerizing, dominated by dramatic limestone karst islets that rise steeply from vibrant, turquoise waters, draped in lush tropical vegetation.<br><br>
+      Despite its breathtaking beauty, Raja Ampat's delicate ecosystem stands at a precarious juncture. The area's geographic isolation has historically protected it from intense human exploitation, yet the recent surge in global eco-tourism presents both financial opportunities and severe environmental hazards. Unregulated boat anchoring destroys fragile coral structures that have taken centuries to grow, while plastic pollution and sewage runoff threaten water clarity and reef vitality. Furthermore, the imperative to balance environmental conservation with the socioeconomic needs of indigenous communities creates a complex administrative challenge. Local villagers rely on marine resources for daily survival, making strict non-take zones politically contentious. Thus, sustainable tourism in Raja Ampat requires a delicate synergy between stringent legal protections, community-based management programs, and responsible traveler behavior to ensure this pristine sanctuary survives for future generations.`,
+
+      recount: `<b>Navigating the High-Stakes Tech Crisis</b><br><br>
+      During the summer of last year, our burgeoning technology startup faced what would become the most grueling operational crisis in its history. Just thirty minutes prior to a high-profile presentation with our primary venture capital investor, our main server facility suffered an abrupt and catastrophic system outage. The primary cause was traced to a sudden mechanical breakdown in the data center's industrial cooling infrastructure, which resulted in thermal overload, automatically triggering safety shutdowns across multiple core server clusters.<br><br>
+      Panic briefly swept through the office as critical real-time application features abruptly became inaccessible. Recognizing that our reputation and potential funding were on the line, the lead DevOps engineer immediately initiated our emergency disaster recovery protocol. Instead of attempting a lengthy reboot of the physical hardware, the team strategically deployed a temporary, scaled-back cloud instance and rerouted user traffic through global DNS record updates within fifteen minutes. Simultaneously, our client relations team delivered a transparent, calm briefing to the waiting investors, detailing the technical anomaly and our ongoing mitigation procedures.<br><br>
+      Although we experienced a minor loss of cached analytical data during the transition, the investor panel expressed profound admiration for our swift crisis management, operational resilience, and transparent communication. What initially threatened to be a devastating setback ultimately morphed into a definitive endorsement of our team's adaptability, securing our next funding round.`,
+
+      analytical: `<b>The Imperative of Integrating Digital Literacy in Modern Education</b><br><br>
+      In an era characterized by exponential technological acceleration and instantaneous global connectivity, digital literacy has evolved from a advantageous skill into a foundational prerequisite for contemporary citizenship. The contemporary digital landscape presents users with a paradoxical dilemma: while access to information is unprecedentedly vast, the proliferation of sophisticated misinformation, AI-generated deepfakes, and algorithmic bias poses severe risks to public discourse and democratic stability. Without the cognitive framework to critically evaluate online sources, individuals become vulnerable to manipulation and radicalization.<br><br>
+      Furthermore, the economic imperative for digital literacy is undeniable. As artificial intelligence and automated systems systematically reshape industrial sectors, traditional employment markets are rapidly contracting in favor of roles requiring advanced digital competencies. Workers lacking proficiency in data analysis, basic computational thinking, and digital collaboration platforms risk systemic economic marginalization. Education systems that continue to treat digital technology merely as an auxiliary teaching tool rather than an core academic discipline fail to prepare students for the realities of the modern workforce.<br><br>
+      In conclusion, integrating comprehensive digital literacy into primary and secondary education curriculums is paramount. Schools must foster not only technological operational skills, but more importantly, ethical digital citizenship, critical evaluation capabilities, and algorithmic awareness. Failing to institutionalize these skills will inevitably broaden the socioeconomic divide and weaken the structural integrity of informed democratic societies.`,
+
+      narrative: `<b>The Weaver's Paradox</b><br><br>
+      Deep within a secluded mountain valley lived Maya, a master artisan renowned for her exquisite textiles. One evening, an enigmatic traveler gifted her a loom strung with golden, shimmering thread that possessed a magical property: any tapestry woven with it would vividly depict undeniable visions of future events. Driven by enthusiasm, Maya began weaving scenes of approaching harvests, enabling her village to prepare efficiently, accumulate wealth, and celebrate unprecedented prosperity.<br><br>
+      However, the golden thread carried a subtle burden. Curiosity eventually prompted Maya to weave a tapestry revealing the long-term future. To her horror, the loom revealed a devastating multi-year drought that would strike the valley three years later. Overwhelmed by anxiety, Maya unveiled the tapestry to the village council. Instead of fostering preparation, the prophetic vision ignited widespread panic. Neighbors began hoarding grain, social trust dissolved, and economic trade collapsed as fear choked the community's spirit.<br><br>
+      Observing the despair that her revelation had caused, Maya recognized the profound paradox of foresight: absolute certainty of the future robs humanity of hope, agency, and present harmony. Deeply remorseful, she dismantled the loom and cast the magical golden thread into the roaring hearth fire. Returning to her ordinary wooden loom, Maya spent the remainder of her days weaving traditional patterns, having learned that true wisdom lies not in controlling tomorrow, but in nurturing faith and solidarity today.`,
+
+      procedure: `<b>Standard Operating Procedure for Conducting Valid A/B Testing in Web Analytics</b><br><br>
+      A/B testing, or split testing, is a fundamental methodology used by digital marketers and product managers to compare two versions of a webpage to determine which yields superior user engagement. Executing a scientifically valid test requires strict adherence to structured procedures to eliminate statistical noise and external variables.<br><br>
+      First, formulate a clear, measurable hypothesis based on existing quantitative data. For instance, hypothesize whether changing a main Call-to-Action (CTA) button from blue to green will increase conversion rates. Second, design the variations. Version A serves as the baseline control, while Version B contains a single modified variable. It is crucial to test only one element at a time; changing multiple variables simultaneously prevents you from isolating the true cause of performance shifts.<br><br>
+      Third, configure your testing tool to split web traffic randomly and simultaneously between both versions. Running tests concurrently is vital to eliminate temporal bias caused by day-of-week fluctuations or seasonal traffic spikes. Fourth, allow the experiment to run continuously until the sample size reaches statistical significance, typically a 95% confidence level. Concluding tests prematurely due to early trends often leads to false positives. Finally, analyze the resulting KPI data using statistical models. If Version B demonstrates a statistically significant improvement, deploy the change permanently across your digital platform.`
+    };
+
+    // Data Soal HOTS Bahasa Inggris TKA (10 Soal)
+    const questions = [
+      {
+        id: 1,
+        genre: "Descriptive Text",
+        type: "single",
+        passage: passages.descriptive,
+        question: "Based on the text, what can be inferred as the core dilemma facing Raja Ampat's local administration?",
+        options: [
+          "A. Choosing between building large industrial ports or preserving local traditional fisheries.",
+          "B. Balancing environmental conservation efforts with economic growth from tourism and local community needs.",
+          "C. Eliminating foreign eco-tourists to allow marine ecosystems to recover independently.",
+          "D. Converting karst limestone formations into commercial infrastructure for resident housing."
+        ],
+        answer: [1]
+      },
+      {
+        id: 2,
+        genre: "Descriptive Text",
+        type: "multiple",
+        passage: "Refer to the text 'The Fragile Sanctuary of Raja Ampat' above.",
+        question: "Which of the following factors actively threaten Raja Ampat's marine ecosystem according to the text? (Select TWO correct answers)",
+        options: [
+          "A. Destruction of coral reefs caused by unregulated boat anchoring.",
+          "B. Overpopulation of dugongs and manta rays damaging underwater fauna.",
+          "C. Water quality degradation stemming from plastic waste and sewage runoff.",
+          "D. Complete prohibition of eco-tourism activities by indigenous villagers."
+        ],
+        answer: [0, 2]
+      },
+      {
+        id: 3,
+        genre: "Recount Text",
+        type: "single",
+        passage: passages.recount,
+        question: "What was the primary reason the venture capital investors reacted positively despite the technical breakdown?",
+        options: [
+          "A. The engineers successfully repaired the physical cooling unit in under five minutes.",
+          "B. The startup offered financial compensation for the delay in the presentation.",
+          "C. The team demonstrated high adaptability, transparent communication, and rapid disaster recovery.",
+          "D. The outage caused no interruption whatsoever to real-time application features."
+        ],
+        answer: [2]
+      },
+      {
+        id: 4,
+        genre: "Recount Text",
+        type: "multiple",
+        passage: "Refer to the text 'Navigating the High-Stakes Tech Crisis' above.",
+        question: "Which strategic actions were executed by the startup during the crisis? (Select TWO correct answers)",
+        options: [
+          "A. Deploying a temporary, scaled-back cloud instance to bypass broken hardware.",
+          "B. Canceling the investor meeting to focus on long-term hardware replacement.",
+          "C. Rerouting user traffic through global DNS updates within fifteen minutes.",
+          "D. Hiding the system failure from investors until the presentation concluded."
+        ],
+        answer: [0, 2]
+      },
+      {
+        id: 5,
+        genre: "Analytical Exposition",
+        type: "single",
+        passage: passages.analytical,
+        question: "What is the author's primary thesis regarding digital literacy in modern education?",
+        options: [
+          "A. Digital literacy should remain an optional extracurricular activity for advanced students.",
+          "B. Institutionalizing digital literacy is essential to preserve democracy and economic readiness.",
+          "C. Technology in schools should be restricted to prevent students from accessing AI tools.",
+          "D. Traditional employment will remain unaffected by AI and technological automation."
+        ],
+        answer: [1]
+      },
+      {
+        id: 6,
+        genre: "Analytical Exposition",
+        type: "multiple",
+        passage: "Refer to the text 'The Imperative of Integrating Digital Literacy in Modern Education' above.",
+        question: "Which points are highlighted as key arguments supporting the urgency of digital literacy? (Select TWO correct answers)",
+        options: [
+          "A. It equips citizens with critical thinking to counter deepfakes and algorithmic misinformation.",
+          "B. It guarantees high-paying technology jobs for every graduate regardless of skill.",
+          "C. It prepares the workforce for market transformations driven by artificial intelligence.",
+          "D. It replaces the need for traditional social interactions and physical schools."
+        ],
+        answer: [0, 2]
+      },
+      {
+        id: 7,
+        genre: "Narrative Text",
+        type: "single",
+        passage: passages.narrative,
+        question: "What fundamental moral lesson does Maya learn through her experience with the enchanted thread?",
+        options: [
+          "A. True wealth comes only from continuous commercial exploitation of magical items.",
+          "B. Revealing absolute knowledge of future hardship can paralyze hope and destroy community peace.",
+          "C. Artistic skill is useless unless supported by supernatural powers.",
+          "D. Fear is the most effective tool to encourage long-term community cooperation."
+        ],
+        answer: [1]
+      },
+      {
+        id: 8,
+        genre: "Narrative Text",
+        type: "multiple",
+        passage: "Refer to the text 'The Weaver's Paradox' above.",
+        question: "Which statements accurately describe the consequences of Maya revealing the tapestry of the drought? (Select TWO correct answers)",
+        options: [
+          "A. The villagers united calmly to build irrigation reservoirs for the future.",
+          "B. Panic spread through the community, leading to grain hoarding and broken trust.",
+          "C. Economic trade collapsed due to widespread fear and anxiety.",
+          "D. The magical loom automatically destroyed itself to protect the village."
+        ],
+        answer: [1, 2]
+      },
+      {
+        id: 9,
+        genre: "Procedure Text",
+        type: "single",
+        passage: passages.procedure,
+        question: "Why does the text emphasize the necessity of testing traffic 'simultaneously' in step three?",
+        options: [
+          "A. To ensure Version B receives significantly more traffic than Version A.",
+          "B. To eliminate temporal external variables like day-of-week spikes that could skew data.",
+          "C. To reduce the cost of running web servers during the testing phase.",
+          "D. To guarantee that statistical significance is reached within twenty-four hours."
+        ],
+        answer: [1]
+      },
+      {
+        id: 10,
+        genre: "Procedure Text",
+        type: "multiple",
+        passage: "Refer to the text 'Standard Operating Procedure for Conducting Valid A/B Testing' above.",
+        question: "Which of the following practices violate the methodology for valid A/B testing described in the text? (Select TWO correct answers)",
+        options: [
+          "A. Modifying multiple variables simultaneously on Version B.",
+          "B. Concluding the test prematurely before reaching statistical significance.",
+          "C. Splitting web traffic randomly between Version A and Version B.",
+          "D. Formulating a hypothesis based on existing quantitative data."
+        ],
+        answer: [0, 1]
+      }
+    ];
+
+    // State Aplikasi
+    let studentInfo = { name: "", class: "" };
+    let currentQuestionIndex = 0;
+    let userAnswers = Array(questions.length).fill(null).map(() => []);
+    let timerInterval = null;
+    let timeLeft = 25 * 60; // 25 Menit
+
+    lucide.createIcons();
+
+    // Event Listener Identitas Peserta
+    document.getElementById("identity-form").addEventListener("submit", function(e) {
+      e.preventDefault();
+      studentInfo.name = document.getElementById("student-name").value.trim();
+      studentInfo.class = document.getElementById("student-class").value.trim();
+
+      if(studentInfo.name && studentInfo.class) {
+        document.getElementById("start-screen").classList.add("hidden");
+        document.getElementById("quiz-screen").classList.remove("hidden");
+        document.getElementById("timer-box").classList.remove("hidden");
+        document.getElementById("timer-box").classList.add("flex");
+        
+        initQuiz();
+        startTimer();
+      }
+    });
+
+    function initQuiz() {
+      renderNavGrid();
+      loadQuestion(0);
+    }
+
+    function renderNavGrid() {
+      const grid = document.getElementById("nav-grid");
+      grid.innerHTML = "";
+      
+      questions.forEach((q, idx) => {
+        const btn = document.createElement("button");
+        btn.innerText = idx + 1;
+        btn.id = `nav-btn-${idx}`;
+        btn.onclick = () => loadQuestion(idx);
+        btn.className = getNavBtnClass(idx);
+        grid.appendChild(btn);
+      });
+    }
+
+    function getNavBtnClass(idx) {
+      const isCurrent = idx === currentQuestionIndex;
+      const isAnswered = userAnswers[idx] && userAnswers[idx].length > 0;
+
+      let base = "w-full h-10 rounded-lg text-sm font-bold flex items-center justify-center border transition-all ";
+      if (isCurrent) {
+        return base + "bg-indigo-600 text-white border-indigo-700 shadow";
+      } else if (isAnswered) {
+        return base + "bg-emerald-500 text-white border-emerald-600";
+      } else {
+        return base + "bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200";
+      }
+    }
+
+    function loadQuestion(idx) {
+      currentQuestionIndex = idx;
+      const q = questions[idx];
+
+      document.getElementById("question-number").innerText = `Soal ${idx + 1} dari ${questions.length}`;
+      
+      const badge = document.getElementById("question-type-badge");
+      if(q.type === 'single') {
+        badge.innerText = "Pilihan Ganda (1 Jawaban)";
+        badge.className = "px-3 py-1 text-xs font-semibold rounded-full bg-indigo-100 text-indigo-800";
+      } else {
+        badge.innerText = "Pilihan Ganda Kompleks (Centang > 1)";
+        badge.className = "px-3 py-1 text-xs font-semibold rounded-full bg-amber-100 text-amber-800";
+      }
+
+      const passageBox = document.getElementById("passage-container");
+      if(q.passage) {
+        passageBox.innerHTML = `<div class="mb-2"><span class="text-xs font-bold px-2 py-1 bg-indigo-100 text-indigo-700 rounded">${q.genre}</span></div>` + q.passage;
+        passageBox.classList.remove("hidden");
+      } else {
+        passageBox.classList.add("hidden");
+      }
+
+      document.getElementById("question-text").innerText = q.question;
+
+      const optionsBox = document.getElementById("options-container");
+      optionsBox.innerHTML = "";
+
+      q.options.forEach((optText, optIdx) => {
+        const isChecked = userAnswers[idx].includes(optIdx);
+        const inputType = q.type === 'single' ? 'radio' : 'checkbox';
+
+        const optDiv = document.createElement("label");
+        optDiv.className = `flex items-start gap-3 p-3.5 rounded-lg border cursor-pointer transition ${
+          isChecked ? 'bg-indigo-50 border-indigo-500 text-indigo-900' : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
+        }`;
+
+        optDiv.innerHTML = `
+          <input type="${inputType}" name="option" value="${optIdx}" ${isChecked ? 'checked' : ''} 
+            onchange="handleSelectOption(${optIdx}, '${q.type}')" 
+            class="mt-1 h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-slate-300 rounded">
+          <span class="text-sm leading-relaxed">${optText}</span>
+        `;
+        optionsBox.appendChild(optDiv);
+      });
+
+      document.getElementById("prev-btn").disabled = (idx === 0);
+      
+      const nextBtn = document.getElementById("next-btn");
+      if (idx === questions.length - 1) {
+        nextBtn.innerHTML = `Selesai <i data-lucide="check" class="w-4 h-4"></i>`;
+        nextBtn.onclick = confirmSubmit;
+      } else {
+        nextBtn.innerHTML = `Selanjutnya <i data-lucide="chevron-right" class="w-4 h-4"></i>`;
+        nextBtn.onclick = () => navigateQuestion(1);
+      }
+
+      renderNavGrid();
+      lucide.createIcons();
+    }
+
+    function handleSelectOption(optIdx, type) {
+      if (type === 'single') {
+        userAnswers[currentQuestionIndex] = [optIdx];
+      } else {
+        const curAns = userAnswers[currentQuestionIndex];
+        const pos = curAns.indexOf(optIdx);
+        if (pos === -1) {
+          curAns.push(optIdx);
+        } else {
+          curAns.splice(pos, 1);
+        }
+        userAnswers[currentQuestionIndex] = curAns;
+      }
+      loadQuestion(currentQuestionIndex);
+    }
+
+    function navigateQuestion(direction) {
+      const target = currentQuestionIndex + direction;
+      if (target >= 0 && target < questions.length) {
+        loadQuestion(target);
+      }
+    }
+
+    function startTimer() {
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        const min = Math.floor(timeLeft / 60);
+        const sec = timeLeft % 60;
+        document.getElementById("timer").innerText = 
+          `${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
+
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          alert("Waktu ujian telah habis!");
+          submitExam();
+        }
+      }, 1000);
+    }
+
+    function confirmSubmit() {
+      const unanswered = userAnswers.filter(a => a.length === 0).length;
+      const modalText = document.getElementById("modal-text");
+      if (unanswered > 0) {
+        modalText.innerText = `Masih ada ${unanswered} soal yang belum dijawab. Yakin ingin mengumpulkan?`;
+      } else {
+        modalText.innerText = "Apakah Anda yakin ingin menyelesaikan ujian dan mengumpulkan jawaban?";
+      }
+      document.getElementById("confirm-modal").classList.remove("hidden");
+    }
+
+    function closeModal() {
+      document.getElementById("confirm-modal").classList.add("hidden");
+    }
+
+    // Submit Ujian (Menyimpan Hasil ke Local Storage tanpa menampilkan ke Siswa)
+    function submitExam() {
+      clearInterval(timerInterval);
+      closeModal();
+
+      let correctCount = 0;
+      const detailAnswers = [];
+
+      questions.forEach((q, idx) => {
+        const userAnsStr = userAnswers[idx].sort().toString();
+        const keyAnsStr = q.answer.sort().toString();
+        const isCorrect = (userAnsStr === keyAnsStr);
+        
+        if (isCorrect) correctCount++;
+
+        detailAnswers.push({
+          num: idx + 1,
+          userAns: userAnswers[idx].map(i => String.fromCharCode(65 + i)).join(", ") || "-",
+          keyAns: q.answer.map(i => String.fromCharCode(65 + i)).join(", "),
+          status: isCorrect ? "BENAR" : "SALAH"
+        });
+      });
+
+      const finalScore = Math.round((correctCount / questions.length) * 100);
+
+      // Simpan Hasil ke LocalStorage
+      const resultEntry = {
+        name: studentInfo.name,
+        class: studentInfo.class,
+        timestamp: new Date().toLocaleString("id-ID"),
+        correct: correctCount,
+        total: questions.length,
+        score: finalScore,
+        details: detailAnswers
+      };
+
+      saveResultToStorage(resultEntry);
+
+      // Tampilkan Tampilan Selesai untuk Siswa (Nilai Disembunyikan)
+      document.getElementById("quiz-screen").classList.add("hidden");
+      document.getElementById("timer-box").classList.add("hidden");
+      
+      document.getElementById("finish-student-name").innerText = studentInfo.name;
+      document.getElementById("finish-student-class").innerText = studentInfo.class;
+      document.getElementById("student-finish-screen").classList.remove("hidden");
+    }
+
+    // Simpan ke LocalStorage
+    function saveResultToStorage(entry) {
+      let existingResults = JSON.parse(localStorage.getItem("tka_exam_results") || "[]");
+      existingResults.push(entry);
+      localStorage.setItem("tka_exam_results", JSON.stringify(existingResults));
+    }
+
+    // Modal Akses Guru
+    function openTeacherLoginModal() {
+      document.getElementById("teacher-login-modal").classList.remove("hidden");
+    }
+
+    function closeTeacherLoginModal() {
+      document.getElementById("teacher-login-modal").classList.add("hidden");
+    }
+
+    function verifyTeacherLogin() {
+      const pass = document.getElementById("teacher-pass-input").value;
+      if (pass === "guru123" || pass === "admin") {
+        closeTeacherLoginModal();
+        renderTeacherDashboard();
+      } else {
+        alert("Kata sandi salah! Gunakan: guru123");
+      }
+    }
+
+    // Render Dashboard Guru
+    function renderTeacherDashboard() {
+      document.getElementById("start-screen").classList.add("hidden");
+      document.getElementById("quiz-screen").classList.add("hidden");
+      document.getElementById("student-finish-screen").classList.add("hidden");
+      document.getElementById("timer-box").classList.add("hidden");
+      
+      document.getElementById("teacher-dashboard").classList.remove("hidden");
+
+      const tbody = document.getElementById("teacher-table-body");
+      tbody.innerHTML = "";
+
+      const results = JSON.parse(localStorage.getItem("tka_exam_results") || "[]");
+
+      if (results.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Belum ada data siswa yang menyelesaikan ujian.</td></tr>`;
+        return;
+      }
+
+      results.forEach((res, index) => {
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-50";
+        tr.innerHTML = `
+          <td class="px-4 py-3 border-b">${index + 1}</td>
+          <td class="px-4 py-3 border-b font-semibold text-slate-800">${res.name}</td>
+          <td class="px-4 py-3 border-b">${res.class}</td>
+          <td class="px-4 py-3 border-b text-xs text-slate-500">${res.timestamp}</td>
+          <td class="px-4 py-3 border-b text-center font-medium">${res.correct} / ${res.total}</td>
+          <td class="px-4 py-3 border-b text-center"><span class="px-2.5 py-1 bg-indigo-100 text-indigo-800 font-bold rounded-md text-sm">${res.score}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Ekspor Seluruh Rekap Siswa ke Excel
+    function exportAllToExcel() {
+      const results = JSON.parse(localStorage.getItem("tka_exam_results") || "[]");
+
+      if (results.length === 0) {
+        alert("Belum ada data siswa untuk diunduh.");
+        return;
+      }
+
+      // Sheet 1: Rekap Nilai Siswa
+      const summaryRows = results.map((r, i) => ({
+        "No": i + 1,
+        "Nama Peserta": r.name,
+        "Kelas / NISN": r.class,
+        "Waktu Selesai": r.timestamp,
+        "Jumlah Benar": r.correct,
+        "Total Soal": r.total,
+        "Skor Akhir": r.score
+      }));
+
+      // Sheet 2: Detail Analisis per Siswa
+      const detailRows = [];
+      results.forEach((r) => {
+        r.details.forEach(d => {
+          detailRows.push({
+            "Nama Peserta": r.name,
+            "Kelas": r.class,
+            "No Soal": d.num,
+            "Jawaban Siswa": d.userAns,
+            "Kunci Jawaban": d.keyAns,
+            "Status": d.status
+          });
+        });
+      });
+
+      const wb = XLSX.utils.book_new();
+      const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
+      const wsDetail = XLSX.utils.json_to_sheet(detailRows);
+
+      XLSX.utils.book_append_sheet(wb, wsSummary, "Rekap Nilai Siswa");
+      XLSX.utils.book_append_sheet(wb, wsDetail, "Analisis Jawaban Detail");
+
+      XLSX.writeFile(wb, "Rekap_Nilai_TKA_Bahasa_Inggris.xlsx");
+    }
+
+    // Bersihkan Data LocalStorage Guru
+    function clearAllData() {
+      if (confirm("Apakah Anda yakin ingin menghapus seluruh rekap data nilai siswa?")) {
+        localStorage.removeItem("tka_exam_results");
+        renderTeacherDashboard();
+      }
+    }
+  </script>
+</body>
+</html>
